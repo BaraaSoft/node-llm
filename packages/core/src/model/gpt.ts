@@ -27,14 +27,13 @@ export const GPT_CONFIG_124M: GptConfig = {
 };
 
 export class GptModel {
-  constructor(readonly config: GptConfig) {}
+  constructor(readonly config: GptConfig) { }
 
   /** tokenIds: [batch, seqLen] -> logits [batch, seqLen, vocabSize] */
   forward(_tokenIds: tf.Tensor2D): tf.Tensor3D {
     throw new Error("TODO(ch04): implement GPT forward pass");
   }
 
-  /** Chapter 5: greedy/temperature text generation. */
   generate(_tokenIds: tf.Tensor2D, _maxNewTokens: number): tf.Tensor2D {
     throw new Error("TODO(ch05): implement generation loop");
   }
