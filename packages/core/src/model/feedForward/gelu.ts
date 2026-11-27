@@ -1,6 +1,6 @@
 import * as tf from "@tensorflow/tfjs-core";
-import { module } from "../common/decorators";
-import { Module } from "../common/module";
+import { BaseModule } from "../common/baseModule";
+import { Module } from "../common/decorators";
 
 export interface GeluConfig {
   /**
@@ -21,8 +21,8 @@ export interface GeluConfig {
  *
  * Elementwise, so it holds no weights and works on a tensor of any rank.
  */
-@module
-export class GELU extends Module {
+@Module
+export class GELU extends BaseModule {
   private readonly approximate: boolean;
 
   constructor(config: GeluConfig = {}) {

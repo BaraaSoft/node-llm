@@ -1,7 +1,7 @@
 import * as tf from "@tensorflow/tfjs-core";
-import { module } from "./common/decorators";
+import { BaseModule } from "./common/baseModule";
+import { Module } from "./common/decorators";
 import { init } from "./common/init";
-import { Module } from "./common/module";
 
 export interface LayerNormConfig {
   /** Number of features per token (the embedding size). */
@@ -21,8 +21,8 @@ export interface LayerNormConfig {
  * The statistics are taken over the last axis, so each token is normalized on its own and
  * nothing depends on the rest of the batch.
  */
-@module
-export class LayerNorm extends Module {
+@Module
+export class LayerNorm extends BaseModule {
   private readonly scale: tf.Variable;
   private readonly shift: tf.Variable;
   private readonly eps: number;

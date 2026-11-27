@@ -11,22 +11,22 @@ declare const INITIALIZER_BRAND: unique symbol;
  * the weight itself.
  *
  * At runtime this is a function that builds a tensor when called. Keeping it unbuilt is
- * the point: `Module.trainable` calls it inside a `tf.tidy`, so the temporary tensors
+ * the point: `BaseModule.trainable` calls it inside a `tf.tidy`, so the temporary tensors
  * used to produce the weight are freed instead of living as long as the model.
  *
  * The declared type is `tf.Variable`, the thing it is about to become, because that is
- * what lets it be assigned straight to an `@trainable()` property:
+ * what lets it be assigned straight to an `@Trainable()` property:
  *
  * ```ts
  * this.scale = this.trainable(init.ones(embDim)); // explicit
- * this.scale = init.ones(embDim);                 // via @trainable()
+ * this.scale = init.ones(embDim);                 // via @Trainable()
  * ```
  *
  * `INITIALIZER_BRAND` keeps that substitution one-way. An `Initializer` is accepted
  * wherever a `tf.Variable` is wanted, but a real `tf.Variable` is rejected wherever an
  * `Initializer` is wanted, so the two cannot be swapped by accident.
  *
- * Always hand one straight to `Module.trainable` or to an `@trainable()` property.
+ * Always hand one straight to `BaseModule.trainable` or to an `@Trainable()` property.
  * Holding on to one and reading tensor data off it fails, because until something builds
  * it there is no tensor to read.
  */
@@ -45,7 +45,7 @@ function asInitializer(buildTensor: () => tf.Tensor): Initializer {
  * Starting values for trainable weights, the counterpart of PyTorch's `nn.init`.
  *
  * Every entry returns an `Initializer` rather than a tensor, so nothing is allocated
- * until a `Module` builds it inside a `tf.tidy`.
+ * until a `BaseModule` builds it inside a `tf.tidy`.
  */
 export const init = {
   /**

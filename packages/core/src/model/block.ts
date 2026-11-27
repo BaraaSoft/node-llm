@@ -1,7 +1,7 @@
 import type * as tf from "@tensorflow/tfjs-core";
 import { MultiHeadAttention } from "./attention";
-import { module } from "./common/decorators";
-import { Module } from "./common/module";
+import { BaseModule } from "./common/baseModule";
+import { Module } from "./common/decorators";
 
 /**
  * Chapter 4: a single transformer block (LayerNorm -> attention -> residual ->
@@ -17,8 +17,8 @@ export interface TransformerBlockConfig {
   qkvBias?: boolean;
 }
 
-@module
-export class TransformerBlock extends Module {
+@Module
+export class TransformerBlock extends BaseModule {
   private readonly attention: MultiHeadAttention;
 
   constructor(config: TransformerBlockConfig) {

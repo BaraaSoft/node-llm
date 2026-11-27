@@ -1,16 +1,16 @@
 import "@tensorflow/tfjs-backend-cpu";
 import * as tf from "@tensorflow/tfjs-core";
 import { beforeAll, describe, expect, it } from "vitest";
-import { init, Module, module, trainable } from "../src/model/index";
+import { BaseModule, init, Module, Trainable } from "../src/model/index";
 
 /**
- * The decorators are an optional spelling of what `Module` already does. These tests pin
+ * The decorators are an optional spelling of what `BaseModule` already does. These tests pin
  * down that both spellings produce the same thing: registered variables, collected
  * weights, and nothing left behind after `dispose()`.
  */
 
 /** Written the direct way, with explicit calls. */
-class PlainLayer extends Module {
+class PlainLayer extends BaseModule {
   readonly scale: tf.Variable;
   readonly shift: tf.Variable;
 
@@ -22,9 +22,9 @@ class PlainLayer extends Module {
 }
 
 /** The same layer written with the decorator. */
-class DecoratedLayer extends Module {
-  @trainable() scale: tf.Variable;
-  @trainable() shift: tf.Variable;
+class DecoratedLayer extends BaseModule {
+  @Trainable() scale: tf.Variable;
+  @Trainable() shift: tf.Variable;
 
   constructor(size: number) {
     super();
@@ -33,8 +33,8 @@ class DecoratedLayer extends Module {
   }
 }
 
-@module
-class Parent extends Module {
+@Module
+class Parent extends BaseModule {
   readonly child: DecoratedLayer;
   readonly heads: PlainLayer[];
 
@@ -45,7 +45,7 @@ class Parent extends Module {
   }
 }
 
-describe("Module decorators", () => {
+describe("BaseModule decorators", () => {
   beforeAll(async () => {
     await tf.setBackend("cpu");
     await tf.ready();
@@ -87,8 +87,8 @@ describe("Module decorators", () => {
   });
 
   it("rejects a value that is not an initializer", () => {
-    class Broken extends Module {
-      @trainable() scale: tf.Variable;
+    class Broken extends BaseModule {
+      @Trainable() scale: tf.Variable;
 
       constructor() {
         super();
@@ -111,8 +111,8 @@ describe("Module decorators", () => {
   });
 
   it("does not double-register a child that was registered by hand", () => {
-    @module
-    class Eager extends Module {
+    @Module
+    class Eager extends BaseModule {
       readonly child: PlainLayer;
 
       constructor() {
@@ -131,9 +131,9 @@ describe("Module decorators", () => {
   });
 
   it("runs forward inside a tidy, so a pass leaks nothing", () => {
-    @module
-    class Untidied extends Module {
-      @trainable() private readonly w: tf.Variable;
+    @Module
+    class Untidied extends BaseModule {
+      @Trainable() private readonly w: tf.Variable;
 
       constructor() {
         super();
@@ -164,7 +164,7 @@ describe("Module decorators", () => {
   });
 
   it("leaves forward alone without the decorator, so the layer must tidy itself", () => {
-    class Undecorated extends Module {
+    class Undecorated extends BaseModule {
       forward(x: tf.Tensor1D): tf.Tensor1D {
         const doubled = tf.mul(x, 2);
         return tf.add(doubled, 1) as tf.Tensor1D;

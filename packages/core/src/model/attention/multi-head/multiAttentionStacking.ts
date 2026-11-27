@@ -1,6 +1,6 @@
 import * as tf from "@tensorflow/tfjs-core";
-import { module } from "../../common/decorators";
-import { Module } from "../../common/module";
+import { BaseModule } from "../../common/baseModule";
+import { Module } from "../../common/decorators";
 import { SelfAttention } from "../selfAttention";
 import type { Attention } from "../types";
 
@@ -31,15 +31,15 @@ export interface MultiAttentionStackingConfig {
  * easy to read but runs one matmul per head; the batched `MultiHeadAttention` does the
  * same work in a single matmul.
  */
-@module
-export class MultiAttentionStacking extends Module implements Attention {
+@Module
+export class MultiAttentionStacking extends BaseModule implements Attention {
   private readonly heads: SelfAttention[];
 
   constructor(config: MultiAttentionStackingConfig) {
     super();
     const { dIn, dOut, numHeads, qkvBias = false, causal = false } = config;
 
-    // @module picks the heads up out of this array, weights and disposal included.
+    // @Module picks the heads up out of this array, weights and disposal included.
     this.heads = Array.from(
       { length: numHeads },
       () => new SelfAttention({ dIn, dOut, qkvBias, causal }),

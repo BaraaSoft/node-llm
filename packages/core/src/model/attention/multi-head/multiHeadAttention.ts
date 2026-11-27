@@ -1,7 +1,7 @@
 import * as tf from "@tensorflow/tfjs-core";
-import { module } from "../../common/decorators";
+import { BaseModule } from "../../common/baseModule";
+import { Module } from "../../common/decorators";
 import { init } from "../../common/init";
-import { Module } from "../../common/module";
 import type { Attention } from "../types";
 import { addCausalMask, project } from "../utils";
 
@@ -30,8 +30,8 @@ export interface MultiHeadAttentionConfig {
  * concatenated, and a final output projection (`Wo`) mixes them back together. This is the
  * exact form used inside each transformer block.
  */
-@module
-export class MultiHeadAttention extends Module implements Attention {
+@Module
+export class MultiHeadAttention extends BaseModule implements Attention {
   private readonly wQuery: tf.Variable;
   private readonly wKey: tf.Variable;
   private readonly wValue: tf.Variable;

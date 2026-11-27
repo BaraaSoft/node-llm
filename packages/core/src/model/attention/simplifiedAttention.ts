@@ -1,6 +1,6 @@
 import * as tf from "@tensorflow/tfjs-core";
-import { module } from "../common/decorators";
-import { Module } from "../common/module";
+import { BaseModule } from "../common/baseModule";
+import { Module } from "../common/decorators";
 import type { Attention } from "./types";
 
 /**
@@ -16,8 +16,8 @@ import type { Attention } from "./types";
  * Because there are no query/key/value projections, the output dimension equals the input
  * dimension (`dOut === dIn`).
  */
-@module
-export class SimplifiedAttention extends Module implements Attention {
+@Module
+export class SimplifiedAttention extends BaseModule implements Attention {
   forward(x: tf.Tensor3D): tf.Tensor3D {
     // scores[b, i, j] = x_i · x_j, shape [batch, seqLen, seqLen].
     const scores = tf.matMul(x, x, false, true);

@@ -1,3 +1,3 @@
-export { module, trainable } from "./decorators";
+export { BaseModule } from "./baseModule";
+export { Module, Trainable } from "./decorators";
 export { type Initializer, init } from "./init";
-export { Module } from "./module";

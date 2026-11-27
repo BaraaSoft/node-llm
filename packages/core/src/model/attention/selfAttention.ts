@@ -1,7 +1,7 @@
 import * as tf from "@tensorflow/tfjs-core";
-import { module } from "../common/decorators";
+import { BaseModule } from "../common/baseModule";
+import { Module } from "../common/decorators";
 import { init } from "../common/init";
-import { Module } from "../common/module";
 import type { Attention } from "./types";
 import { addCausalMask, project } from "./utils";
 
@@ -27,8 +27,8 @@ export interface SelfAttentionConfig {
  *
  * With `causal: true` the scores are masked so position i cannot attend to future tokens.
  */
-@module
-export class SelfAttention extends Module implements Attention {
+@Module
+export class SelfAttention extends BaseModule implements Attention {
   private readonly wQuery: tf.Variable;
   private readonly wKey: tf.Variable;
   private readonly wValue: tf.Variable;

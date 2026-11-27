@@ -1,8 +1,8 @@
 import type * as tf from "@tensorflow/tfjs-core";
 import { project } from "../attention/utils";
-import { module, trainable } from "../common/decorators";
+import { BaseModule } from "../common/baseModule";
+import { Module, Trainable } from "../common/decorators";
 import { init } from "../common/init";
-import { Module } from "../common/module";
 import { GELU } from "./gelu";
 
 export interface FeedForwardConfig {
@@ -23,15 +23,15 @@ export interface FeedForwardConfig {
  * The two projections are shared across every position, and nothing in here mixes one
  * token with another, so each token is transformed on its own. Mixing is attention's job.
  */
-@module
-export class FeedForward extends Module {
+@Module
+export class FeedForward extends BaseModule {
   /** Width of the hidden layer, `embDim * expansion`. */
   readonly hiddenDim: number;
 
-  @trainable() private readonly wIn: tf.Variable;
-  @trainable() private readonly bIn: tf.Variable;
-  @trainable() private readonly wOut: tf.Variable;
-  @trainable() private readonly bOut: tf.Variable;
+  @Trainable() private readonly wIn: tf.Variable;
+  @Trainable() private readonly bIn: tf.Variable;
+  @Trainable() private readonly wOut: tf.Variable;
+  @Trainable() private readonly bOut: tf.Variable;
 
   private readonly gelu: GELU;
 

@@ -14,11 +14,11 @@ import type { Initializer } from "./init";
  *
  * What this class does NOT do is manage the tensors a forward pass creates. Those belong
  * to the call, not to the layer, so a `forward` has to clean up after itself with a
- * `tf.tidy`. Adding `@module` to the class does that for you.
+ * `tf.tidy`. Adding `@Module` to the class does that for you.
  */
-export abstract class Module {
+export abstract class BaseModule {
   private readonly params: tf.Variable[] = [];
-  private readonly children: Module[] = [];
+  private readonly children: BaseModule[] = [];
   private disposed = false;
 
   /**
@@ -51,9 +51,9 @@ export abstract class Module {
    * Take ownership of a child layer, so its weights and its disposal come along.
    *
    * Registering the same child twice is a no-op, so a class can call this by hand and
-   * still carry the `@module` decorator without listing its children's weights twice.
+   * still carry the `@Module` decorator without listing its children's weights twice.
    */
-  protected register<T extends Module>(child: T): T {
+  protected register<T extends BaseModule>(child: T): T {
     if (!this.children.includes(child)) this.children.push(child);
     return child;
   }
