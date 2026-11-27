@@ -4,5 +4,8 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["@webgpu/types", "vite/client"]
   },
-  "include": ["src"]
+  // `@node-llm/core` ships raw TypeScript, so its sources are compiled as part of this
+  // package. They have to be matched here to pick up `experimentalDecorators` from the
+  // base config; without it the decorators in core's layers fail at load time.
+  "include": ["src", "../core/src"]
 }

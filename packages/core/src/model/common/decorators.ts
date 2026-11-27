@@ -33,7 +33,7 @@ function isInitializer(value: unknown): value is () => tf.Tensor {
  *
  * ```ts
  * class LayerNorm extends Module {
- *   @trainable() scale!: tf.Variable;
+ *   @trainable() scale: tf.Variable;
  *
  *   constructor(embDim: number) {
  *     super();

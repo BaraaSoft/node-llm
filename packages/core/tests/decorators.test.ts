@@ -23,8 +23,8 @@ class PlainLayer extends Module {
 
 /** The same layer written with the decorator. */
 class DecoratedLayer extends Module {
-  @trainable() scale!: tf.Variable;
-  @trainable() shift!: tf.Variable;
+  @trainable() scale: tf.Variable;
+  @trainable() shift: tf.Variable;
 
   constructor(size: number) {
     super();
@@ -88,7 +88,7 @@ describe("Module decorators", () => {
 
   it("rejects a value that is not an initializer", () => {
     class Broken extends Module {
-      @trainable() scale!: tf.Variable;
+      @trainable() scale: tf.Variable;
 
       constructor() {
         super();

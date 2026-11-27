@@ -3,5 +3,8 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["src", "tests"]
+  // `@node-llm/core` ships raw TypeScript, so tsx compiles its sources as part of this
+  // package. tsx only applies these compiler options to files this `include` matches, and
+  // core's layers need `experimentalDecorators` from the base config to load at all.
+  "include": ["src", "tests", "../core/src"]
 }

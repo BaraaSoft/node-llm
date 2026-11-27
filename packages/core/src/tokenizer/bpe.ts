@@ -1,4 +1,3 @@
-
 export interface Tokenizer {
   encode(text: string): number[];
   decode(ids: number[]): string;
