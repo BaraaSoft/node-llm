@@ -2,44 +2,38 @@
 
 The library behind the book: tokenizer, dataset, model layers, and the training loop.
 
-This page explains the two decorators every layer uses, `@Module` and `@Trainable()`. The book
-covers the same ground with more narrative in
+This page covers the two decorators every layer uses: `@Module` and `@Trainable()`. The book
+tells the same story with more context in
 [the appendix](https://book.humanexperiences.io/appendix/decorators/).
 
-## The problem they solve
+## Why we need them
 
-TensorFlow.js does not free tensors for you. There is no garbage collection for them. If you
-make a tensor and never dispose it, the memory stays used until the process ends.
+TensorFlow.js never frees tensors. You make one, it stays in memory until you dispose it.
 
-A layer deals with two different kinds of tensors, and they need opposite treatment.
+A layer holds two kinds of tensors:
 
-| Kind | Example | How long it should live |
+| Kind | Example | Should live |
 | --- | --- | --- |
-| **Weights** | `wIn`, `bIn`, `scale`, `shift` | As long as the model |
-| **Intermediates** | the value halfway through a forward pass | Only until that call returns |
+| **Weights** | `scale`, `shift`, `wIn` | As long as the model |
+| **Intermediates** | values made inside a forward pass | Until the call returns |
 
-Weights must survive every forward pass and be freed once, at the end. Intermediates must be
-freed after every single call, or they pile up.
-
-Getting this right by hand means writing the same two patterns in every layer. The decorators
-write them for you.
+Freeing them by hand means the same code in every layer. The decorators do it for you.
 
 ## `BaseModule`
 
-Every layer extends `BaseModule`. It is this project's version of PyTorch's `nn.Module`.
+Every layer extends `BaseModule`. It is our version of PyTorch's `nn.Module`.
 
-It gives a layer three things:
+It gives you:
 
-- `weights`, every variable the layer owns, including the ones inside its child layers.
-- `dispose()`, which frees all of them, children first.
-- `trainable()` and `register()`, the two methods the decorators call for you.
+- `weights`, every variable the layer owns, children included.
+- `dispose()`, which frees all of them.
+- `trainable()` and `register()`, the methods the decorators call for you.
 
-`BaseModule` on its own does **not** clean up a forward pass. That is what `@Module` adds.
+`BaseModule` does not clean up a forward pass. `@Module` does that.
 
 ## `@Trainable()`
 
-Put it on a property that holds a weight. Then assign an initializer to that property, and the
-weight is built and registered for you.
+Mark the property, then assign a starting value:
 
 ```ts
 @Trainable() private readonly scale: tf.Variable;
@@ -50,51 +44,39 @@ constructor(embDim: number) {
 }
 ```
 
-Without the decorator you write the same thing by hand:
+The weight is built, registered, and freed with the layer.
+
+Without the decorator you make the call yourself:
 
 ```ts
-private readonly scale: tf.Variable;
-
-constructor(embDim: number) {
-  super();
-  this.scale = this.trainable(init.ones(embDim));
-}
+this.scale = this.trainable(init.ones(embDim));
 ```
 
-Both lines do the same work. The decorator just moves the `this.trainable(...)` call out of
-sight.
-
-What that call does matters, and it is easy to get wrong by hand. `tf.variable(x)` keeps
-tracking `x` next to the new variable, and the two share one block of memory. Disposing the
-variable alone leaves those bytes allocated. Building it inside a `tf.tidy` is what frees the
-leftovers, because `tf.tidy` cleans up everything made inside it except variables.
+That call matters. `tf.variable(x)` keeps `x` alongside the new variable, and both share the
+same memory. Free the variable and those bytes stay used. `trainable()` builds it inside a
+`tf.tidy`, which releases them.
 
 ### Rules
 
-- Assign a value from `init`, such as `init.ones(n)`, `init.zeros(n)`, or
-`init.projection(fanIn, fanOut)`. Assigning anything else throws right away with a message
-telling you what was expected.
-- Assign it in the constructor. The property has no value before that.
-- Declare the property without an initializer. The decorator installs a getter and setter in
-its place.
+- Assign a value from `init`: `init.ones(n)`, `init.zeros(n)`, `init.projection(fanIn, fanOut)`.
+  Anything else throws.
+- Assign it in the constructor.
+- Declare the property with no value. The decorator puts a getter and setter there.
 
-### Why `init.ones(n)` is not a tensor
+### `init.ones(n)` is not a tensor
 
-An initializer is a set of instructions, not a finished tensor. Nothing is allocated when you
-call `init.ones(n)`. The tensor is built later, inside a `tf.tidy`, which is what makes the
-cleanup above possible.
+It is a set of instructions. Nothing is allocated yet. The tensor is built later, inside a
+`tf.tidy`, which is what makes the cleanup above work.
 
-TypeScript reports it as `tf.Variable`, the thing it is about to become, so the assignment
-compiles. Hold on to one and try to read numbers off it and you will fail, because the tensor
-does not exist yet. Hand it straight to a `@Trainable()` property or to `this.trainable(...)`.
+TypeScript types it as `tf.Variable` so the assignment compiles. Do not keep one or read values
+off it. Pass it straight to a `@Trainable()` property.
 
 ## `@Module`
 
 Put it on the class. It does two jobs.
 
-**It finds your child layers.** After the constructor finishes, it looks at every property on
-the instance. Anything that is a layer, or an array of layers, is registered. Registered
-children show up in `weights` and are freed by `dispose()`.
+**It finds your child layers.** Any property holding a layer, or an array of layers, is
+registered once the constructor finishes. No `this.register(...)` calls:
 
 ```ts
 @Module
@@ -103,13 +85,13 @@ export class FeedForward extends BaseModule {
 
   constructor(config: FeedForwardConfig) {
     super();
-    this.gelu = new GELU(); // no this.register(...) needed
+    this.gelu = new GELU();
   }
 }
 ```
 
-**It cleans up each forward pass.** It replaces `forward` with a version that runs your code
-inside a `tf.tidy`. So you can write the pass as plain maths:
+**It cleans up each forward pass.** It runs your `forward` inside a `tf.tidy`, so you write
+plain maths:
 
 ```ts
 forward(x: tf.Tensor3D): tf.Tensor3D {
@@ -119,28 +101,19 @@ forward(x: tf.Tensor3D): tf.Tensor3D {
 }
 ```
 
-`hidden` and `activated` are freed when the call returns. The tensor you return is kept, and
-belongs to whoever called you.
+`hidden` and `activated` are freed when the call returns. What you return is kept.
 
-:::caution
-Leave the decorator off and that same `forward` leaks tensors on every call, growing  
-forever.
-:::
+> [!IMPORTANT]
+> `@Module` and `@Trainable()` free tensors for you. Without them, every call to `forward`
+> leaks memory.
 
 ### When to skip it
 
-`tf.tidy` cannot handle two kinds of `forward`, so a layer that needs either should leave
-`@Module` off and manage memory itself:
+`tf.tidy` cannot wrap a `forward` that is `async`, or one that returns something other than a
+tensor. A layer like that leaves `@Module` off and does both jobs itself: `this.register(child)`
+for its children, and its own `tf.tidy` in `forward`.
 
-- a `forward` that is `async`
-- a `forward` that returns something other than a tensor
-
-Without the decorator, the layer takes back both jobs: call `this.register(child)` for each
-child layer, and wrap `forward` in your own `tf.tidy`.
-
-## Putting it together
-
-A complete layer, with nothing left to remember:
+## A full layer
 
 ```ts
 import * as tf from "@tensorflow/tfjs-core";
@@ -164,25 +137,23 @@ const layer = new Scaler(4);
 const x = tf.ones<tf.Rank.R1>([4]);
 const out = layer.forward(x);
 
-tf.dispose([x, out]); // the caller owns its input and the returned tensor
+tf.dispose([x, out]); // yours
 layer.dispose();      // frees the weight
 ```
 
-Note what the caller still has to do. `@Module` only covers tensors made **inside** `forward`.
-The input you passed in, and the tensor you got back, were made outside it, so they are yours
-to dispose.
+`@Module` only covers tensors made inside `forward`. The input you pass in and the tensor you
+get back are yours to dispose.
 
 ## Build setup
 
-Both decorators are the **legacy** TypeScript form, not the newer Stage 3 proposal. Two flags
-in `tsconfig.base.json` make them work, and both are required:
+Both decorators are the **legacy** TypeScript form, not the new Stage 3 one. Two flags in
+`tsconfig.base.json` make them work:
 
 | Flag | Why |
 | --- | --- |
-| `experimentalDecorators: true` | Vite compiles with Oxc, which does not understand Stage 3 decorators at all |
-| `useDefineForClassFields: false` | Without it a declared property is emitted as a real own property, which hides the setter `@Trainable()` installs, and the setter never runs |
+| `experimentalDecorators: true` | Vite compiles with Oxc, which does not understand Stage 3 decorators |
+| `useDefineForClassFields: false` | Without it, the declared property hides the setter `@Trainable()` installs, so the setter never runs |
 
-One more thing to know if you add a package. `@node-llm/core` ships raw TypeScript, with no
-build step, so whatever imports it compiles these files too. That package's `tsconfig.json`
-has to list `../core/src` in `include`, or the flags above never reach core's files and the
-decorators fail at load time.
+Adding a new package? `@node-llm/core` ships raw TypeScript with no build step, so your package
+compiles these files too. Add `../core/src` to its `tsconfig.json` `include`, or the flags above
+never reach them and the decorators fail at load time.
