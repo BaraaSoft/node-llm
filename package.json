@@ -15,6 +15,8 @@
     "check": "biome check .",
     "ch02": "pnpm --filter @node-llm/chapters ch02",
     "ch03": "pnpm --filter @node-llm/chapters ch03",
+    "ch04:1": "pnpm --filter @node-llm/chapters ch04:1",
+    "ch04:2": "pnpm --filter @node-llm/chapters ch04:2",
     "ch04": "pnpm --filter @node-llm/chapters ch04",
     "ch05:train": "pnpm --filter @node-llm/chapters ch05:train",
     "playground": "pnpm --filter @node-llm/playground dev"

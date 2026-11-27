@@ -16,6 +16,7 @@
     "ch03:3": "tsx src/ch03-attention/03-multi-head-attention.ts",
     "ch03": "tsx src/ch03-attention/main.ts",
     "ch04:1": "tsx src/ch04-gpt/01-layer-norm.ts",
+    "ch04:2": "tsx src/ch04-gpt/02-gelu-feedforward.ts",
     "ch04": "tsx src/ch04-gpt/main.ts",
     "ch05:train": "tsx src/ch05-training/train.ts",
     "test": "vitest run",
