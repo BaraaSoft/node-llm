@@ -1,5 +1,6 @@
 import * as tf from "@tensorflow/tfjs-core";
 import { project } from "./attention/utils";
+import { init } from "./init";
 import { Module } from "./module";
 
 export interface GeluConfig {
@@ -78,15 +79,11 @@ export class FeedForward extends Module {
     this.hiddenDim = embDim * expansion;
     this.gelu = this.register(new GELU({ approximate: approximateGelu }));
 
-    // Same 1/sqrt(fanIn) init as the attention projections.
-    this.wIn = this.trainable(() =>
-      tf.mul(tf.randomNormal([embDim, this.hiddenDim]), embDim ** -0.5),
-    );
-    this.bIn = this.trainable(() => tf.zeros([this.hiddenDim]));
-    this.wOut = this.trainable(() =>
-      tf.mul(tf.randomNormal([this.hiddenDim, embDim]), this.hiddenDim ** -0.5),
-    );
-    this.bOut = this.trainable(() => tf.zeros([embDim]));
+    // Expand on the way in, compress on the way out.
+    this.wIn = this.trainable(init.projection(embDim, this.hiddenDim));
+    this.bIn = this.trainable(init.zeros(this.hiddenDim));
+    this.wOut = this.trainable(init.projection(this.hiddenDim, embDim));
+    this.bOut = this.trainable(init.zeros(embDim));
   }
 
   forward(x: tf.Tensor3D): tf.Tensor3D {

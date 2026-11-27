@@ -1,4 +1,5 @@
 import * as tf from "@tensorflow/tfjs-core";
+import { init } from "../../init";
 import { Module } from "../../module";
 import type { Attention } from "../types";
 import { addCausalMask, project } from "../utils";
@@ -67,17 +68,17 @@ export class MultiHeadAttention extends Module implements Attention {
     this.dropout = dropout;
     this.causal = causal;
 
-    const scale = dIn ** -0.5;
-    const projection = () => tf.mul(tf.randomNormal([dIn, dOut]), scale);
+    // The same recipe for all three, but each one draws its own numbers.
+    const projection = init.projection(dIn, dOut);
     this.wQuery = this.trainable(projection);
     this.wKey = this.trainable(projection);
     this.wValue = this.trainable(projection);
-    this.wOut = this.trainable(() => tf.mul(tf.randomNormal([dOut, dOut]), dOut ** -0.5));
+    this.wOut = this.trainable(init.projection(dOut, dOut));
 
     if (qkvBias) {
-      this.bQuery = this.trainable(() => tf.zeros([dOut]));
-      this.bKey = this.trainable(() => tf.zeros([dOut]));
-      this.bValue = this.trainable(() => tf.zeros([dOut]));
+      this.bQuery = this.trainable(init.zeros(dOut));
+      this.bKey = this.trainable(init.zeros(dOut));
+      this.bValue = this.trainable(init.zeros(dOut));
     }
   }
 

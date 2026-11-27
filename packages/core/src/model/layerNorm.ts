@@ -1,4 +1,5 @@
 import * as tf from "@tensorflow/tfjs-core";
+import { init } from "./init";
 import { Module } from "./module";
 
 export interface LayerNormConfig {
@@ -31,8 +32,8 @@ export class LayerNorm extends Module {
 
     // Scale 1 and shift 0 leave the normalized row untouched, so training decides
     // whether a different center or spread works better.
-    this.scale = this.trainable(() => tf.ones([embDim]));
-    this.shift = this.trainable(() => tf.zeros([embDim]));
+    this.scale = this.trainable(init.ones(embDim));
+    this.shift = this.trainable(init.zeros(embDim));
   }
 
   forward(x: tf.Tensor3D): tf.Tensor3D {
