@@ -1,4 +1,5 @@
 import * as tf from "@tensorflow/tfjs-core";
+import { module } from "../../common/decorators";
 import { Module } from "../../common/module";
 import { SelfAttention } from "../selfAttention";
 import type { Attention } from "../types";
@@ -30,6 +31,7 @@ export interface MultiAttentionStackingConfig {
  * easy to read but runs one matmul per head; the batched `MultiHeadAttention` does the
  * same work in a single matmul.
  */
+@module
 export class MultiAttentionStacking extends Module implements Attention {
   private readonly heads: SelfAttention[];
 
@@ -37,17 +39,16 @@ export class MultiAttentionStacking extends Module implements Attention {
     super();
     const { dIn, dOut, numHeads, qkvBias = false, causal = false } = config;
 
-    // Registering each head hands its weights and its disposal to this layer.
-    this.heads = Array.from({ length: numHeads }, () =>
-      this.register(new SelfAttention({ dIn, dOut, qkvBias, causal })),
+    // @module picks the heads up out of this array, weights and disposal included.
+    this.heads = Array.from(
+      { length: numHeads },
+      () => new SelfAttention({ dIn, dOut, qkvBias, causal }),
     );
   }
 
   forward(x: tf.Tensor3D): tf.Tensor3D {
-    return tf.tidy(() => {
-      // Each head produces [batch, seqLen, dOut]; concatenate along the feature axis.
-      const perHead = this.heads.map((head) => head.forward(x));
-      return tf.concat(perHead, -1) as tf.Tensor3D; // [batch, seqLen, dOut * numHeads]
-    });
+    // Each head produces [batch, seqLen, dOut]; concatenate along the feature axis.
+    const perHead = this.heads.map((head) => head.forward(x));
+    return tf.concat(perHead, -1) as tf.Tensor3D; // [batch, seqLen, dOut * numHeads]
   }
 }

@@ -1,4 +1,5 @@
 import * as tf from "@tensorflow/tfjs-core";
+import { module } from "../common/decorators";
 import { init } from "../common/init";
 import { Module } from "../common/module";
 import type { Attention } from "./types";
@@ -26,6 +27,7 @@ export interface SelfAttentionConfig {
  *
  * With `causal: true` the scores are masked so position i cannot attend to future tokens.
  */
+@module
 export class SelfAttention extends Module implements Attention {
   private readonly wQuery: tf.Variable;
   private readonly wKey: tf.Variable;
@@ -56,19 +58,17 @@ export class SelfAttention extends Module implements Attention {
   }
 
   forward(x: tf.Tensor3D): tf.Tensor3D {
-    return tf.tidy(() => {
-      const seqLen = x.shape[1];
+    const seqLen = x.shape[1];
 
-      const q = project(x, this.wQuery as tf.Tensor2D, this.bQuery as tf.Tensor1D | undefined);
-      const k = project(x, this.wKey as tf.Tensor2D, this.bKey as tf.Tensor1D | undefined);
-      const v = project(x, this.wValue as tf.Tensor2D, this.bValue as tf.Tensor1D | undefined);
+    const q = project(x, this.wQuery as tf.Tensor2D, this.bQuery as tf.Tensor1D | undefined);
+    const k = project(x, this.wKey as tf.Tensor2D, this.bKey as tf.Tensor1D | undefined);
+    const v = project(x, this.wValue as tf.Tensor2D, this.bValue as tf.Tensor1D | undefined);
 
-      // Scaled dot-product scores: [batch, seqLen, seqLen].
-      let scores = tf.div(tf.matMul(q, k, false, true), Math.sqrt(this.dOut));
-      if (this.causal) scores = addCausalMask(scores, seqLen);
+    // Scaled dot-product scores: [batch, seqLen, seqLen].
+    let scores = tf.div(tf.matMul(q, k, false, true), Math.sqrt(this.dOut));
+    if (this.causal) scores = addCausalMask(scores, seqLen);
 
-      const weights = tf.softmax(scores, -1);
-      return tf.matMul(weights, v) as tf.Tensor3D; // [batch, seqLen, dOut]
-    });
+    const weights = tf.softmax(scores, -1);
+    return tf.matMul(weights, v) as tf.Tensor3D; // [batch, seqLen, dOut]
   }
 }

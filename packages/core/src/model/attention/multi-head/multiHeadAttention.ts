@@ -1,4 +1,5 @@
 import * as tf from "@tensorflow/tfjs-core";
+import { module } from "../../common/decorators";
 import { init } from "../../common/init";
 import { Module } from "../../common/module";
 import type { Attention } from "../types";
@@ -29,6 +30,7 @@ export interface MultiHeadAttentionConfig {
  * concatenated, and a final output projection (`Wo`) mixes them back together. This is the
  * exact form used inside each transformer block.
  */
+@module
 export class MultiHeadAttention extends Module implements Attention {
   private readonly wQuery: tf.Variable;
   private readonly wKey: tf.Variable;
@@ -83,46 +85,44 @@ export class MultiHeadAttention extends Module implements Attention {
   }
 
   forward(x: tf.Tensor3D, training = false): tf.Tensor3D {
-    return tf.tidy(() => {
-      const [batch, seqLen] = x.shape;
-      if (seqLen > this.contextLength) {
-        throw new Error(`seqLen (${seqLen}) exceeds contextLength (${this.contextLength})`);
-      }
+    const [batch, seqLen] = x.shape;
+    if (seqLen > this.contextLength) {
+      throw new Error(`seqLen (${seqLen}) exceeds contextLength (${this.contextLength})`);
+    }
 
-      // Project, then split each [batch, seqLen, dOut] into heads:
-      // [batch, seqLen, dOut] -> [batch, numHeads, seqLen, headDim].
-      const splitHeads = (t: tf.Tensor3D): tf.Tensor4D => {
-        const reshaped = tf.reshape(t, [batch, seqLen, this.numHeads, this.headDim]);
-        return tf.transpose(reshaped, [0, 2, 1, 3]) as tf.Tensor4D;
-      };
+    // Project, then split each [batch, seqLen, dOut] into heads:
+    // [batch, seqLen, dOut] -> [batch, numHeads, seqLen, headDim].
+    const splitHeads = (t: tf.Tensor3D): tf.Tensor4D => {
+      const reshaped = tf.reshape(t, [batch, seqLen, this.numHeads, this.headDim]);
+      return tf.transpose(reshaped, [0, 2, 1, 3]) as tf.Tensor4D;
+    };
 
-      const q = splitHeads(
-        project(x, this.wQuery as tf.Tensor2D, this.bQuery as tf.Tensor1D | undefined),
-      );
-      const k = splitHeads(
-        project(x, this.wKey as tf.Tensor2D, this.bKey as tf.Tensor1D | undefined),
-      );
-      const v = splitHeads(
-        project(x, this.wValue as tf.Tensor2D, this.bValue as tf.Tensor1D | undefined),
-      );
+    const q = splitHeads(
+      project(x, this.wQuery as tf.Tensor2D, this.bQuery as tf.Tensor1D | undefined),
+    );
+    const k = splitHeads(
+      project(x, this.wKey as tf.Tensor2D, this.bKey as tf.Tensor1D | undefined),
+    );
+    const v = splitHeads(
+      project(x, this.wValue as tf.Tensor2D, this.bValue as tf.Tensor1D | undefined),
+    );
 
-      // Scaled dot-product per head: [batch, numHeads, seqLen, seqLen].
-      let scores = tf.div(tf.matMul(q, k, false, true), Math.sqrt(this.headDim));
-      if (this.causal) scores = addCausalMask(scores, seqLen);
+    // Scaled dot-product per head: [batch, numHeads, seqLen, seqLen].
+    let scores = tf.div(tf.matMul(q, k, false, true), Math.sqrt(this.headDim));
+    if (this.causal) scores = addCausalMask(scores, seqLen);
 
-      let weights = tf.softmax(scores, -1);
-      if (training && this.dropout > 0) weights = tf.dropout(weights, this.dropout);
+    let weights = tf.softmax(scores, -1);
+    if (training && this.dropout > 0) weights = tf.dropout(weights, this.dropout);
 
-      // Context per head, then merge heads back: [batch, seqLen, dOut].
-      const context = tf.matMul(weights, v) as tf.Tensor4D; // [batch, numHeads, seqLen, headDim]
-      const merged = tf.reshape(tf.transpose(context, [0, 2, 1, 3]), [
-        batch,
-        seqLen,
-        this.dOut,
-      ]) as tf.Tensor3D;
+    // Context per head, then merge heads back: [batch, seqLen, dOut].
+    const context = tf.matMul(weights, v) as tf.Tensor4D; // [batch, numHeads, seqLen, headDim]
+    const merged = tf.reshape(tf.transpose(context, [0, 2, 1, 3]), [
+      batch,
+      seqLen,
+      this.dOut,
+    ]) as tf.Tensor3D;
 
-      // Final output projection mixes information across heads.
-      return project(merged, this.wOut as tf.Tensor2D);
-    });
+    // Final output projection mixes information across heads.
+    return project(merged, this.wOut as tf.Tensor2D);
   }
 }

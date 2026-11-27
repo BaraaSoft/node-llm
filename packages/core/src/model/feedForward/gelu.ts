@@ -1,4 +1,5 @@
 import * as tf from "@tensorflow/tfjs-core";
+import { module } from "../common/decorators";
 import { Module } from "../common/module";
 
 export interface GeluConfig {
@@ -20,6 +21,7 @@ export interface GeluConfig {
  *
  * Elementwise, so it holds no weights and works on a tensor of any rank.
  */
+@module
 export class GELU extends Module {
   private readonly approximate: boolean;
 
@@ -29,16 +31,14 @@ export class GELU extends Module {
   }
 
   forward<T extends tf.Tensor>(x: T): T {
-    return tf.tidy(() => {
-      if (this.approximate) {
-        // 0.5x * (1 + tanh(sqrt(2/pi) * (x + 0.044715 x^3)))
-        const inner = tf.mul(Math.sqrt(2 / Math.PI), tf.add(x, tf.mul(0.044715, tf.pow(x, 3))));
-        return tf.mul(tf.mul(0.5, x), tf.add(1, tf.tanh(inner))) as T;
-      }
+    if (this.approximate) {
+      // 0.5x * (1 + tanh(sqrt(2/pi) * (x + 0.044715 x^3)))
+      const inner = tf.mul(Math.sqrt(2 / Math.PI), tf.add(x, tf.mul(0.044715, tf.pow(x, 3))));
+      return tf.mul(tf.mul(0.5, x), tf.add(1, tf.tanh(inner))) as T;
+    }
 
-      // Phi(x), the standard normal CDF, written out in terms of erf.
-      const cdf = tf.mul(0.5, tf.add(1, tf.erf(tf.div(x, Math.SQRT2))));
-      return tf.mul(x, cdf) as T;
-    });
+    // Phi(x), the standard normal CDF, written out in terms of erf.
+    const cdf = tf.mul(0.5, tf.add(1, tf.erf(tf.div(x, Math.SQRT2))));
+    return tf.mul(x, cdf) as T;
   }
 }

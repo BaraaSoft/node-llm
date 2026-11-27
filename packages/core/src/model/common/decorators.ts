@@ -1,4 +1,4 @@
-import type * as tf from "@tensorflow/tfjs-core";
+import * as tf from "@tensorflow/tfjs-core";
 import { Module } from "./module";
 
 /**
@@ -80,8 +80,38 @@ export function trainable() {
   };
 }
 
+/** Marks an already-wrapped `forward`, so decorating a subclass cannot nest tidies. */
+const WRAPPED = Symbol("tidyWrapped");
+
+type Forward = (...args: unknown[]) => tf.Tensor;
+
 /**
- * Class decorator: register every child layer the constructor leaves on the instance.
+ * Replace the class's `forward` with one that runs the original inside a `tf.tidy`.
+ *
+ * The intermediates a forward pass creates belong to that call. Nothing registers them,
+ * so without a tidy every call leaks them, and the leak grows with each pass.
+ *
+ * The wrapper goes on the subclass the decorator returns, leaving the original in place
+ * further up the chain, so a `super.forward(...)` call still reaches the plain maths.
+ */
+function tidyForward(prototype: object): void {
+  const original = (prototype as { forward?: Forward }).forward;
+  if (typeof original !== "function" || WRAPPED in original) return;
+
+  const wrapped: Forward = function (this: object, ...args: unknown[]) {
+    return tf.tidy(() => original.apply(this, args));
+  };
+  Object.defineProperty(wrapped, WRAPPED, { value: true });
+
+  Object.defineProperty(prototype, "forward", {
+    configurable: true,
+    writable: true,
+    value: wrapped,
+  });
+}
+
+/**
+ * Class decorator: register every child layer, and run `forward` inside a `tf.tidy`.
  *
  * ```ts
  * @module
@@ -92,12 +122,22 @@ export function trainable() {
  *     super();
  *     this.gelu = new GELU(); // no this.register(...) needed
  *   }
+ *
+ *   forward(x: tf.Tensor3D): tf.Tensor3D {
+ *     return project(this.gelu.forward(...)); // no tf.tidy(...) needed
+ *   }
  * }
  * ```
  *
- * It runs after the constructor body and picks up any property holding a `Module`, or an
- * array of them, which covers the stacked-heads case. Registering is idempotent, so a
- * class can still call `this.register(...)` by hand where that reads better.
+ * Registration runs after the constructor body and picks up any property holding a
+ * `Module`, or an array of them, which covers the stacked-heads case. It is idempotent,
+ * so a class can still call `this.register(...)` by hand where that reads better.
+ *
+ * Without this decorator a layer keeps both jobs: call `this.register(...)` for children,
+ * and wrap `forward` in your own `tf.tidy` or it will leak on every pass.
+ *
+ * Two things the wrapped `forward` cannot do: be `async`, or return something other than
+ * a tensor. `tf.tidy` rejects both, so such a layer should skip the decorator.
  */
 // biome-ignore lint/suspicious/noExplicitAny: a mixin base must accept any[] (TS2545).
 export function module<T extends new (...args: any[]) => Module>(Base: T): T {
@@ -115,6 +155,8 @@ export function module<T extends new (...args: any[]) => Module>(Base: T): T {
       }
     }
   };
+
+  tidyForward(Registered.prototype);
 
   // Without this the class reports as "Registered" in stack traces and devtools.
   Object.defineProperty(Registered, "name", { value: Base.name });

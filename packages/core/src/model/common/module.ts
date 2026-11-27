@@ -11,6 +11,10 @@ import type { Initializer } from "./init";
  *
  * Build parameters with `trainable()` and child layers with `register()`, and the
  * bookkeeping takes care of itself.
+ *
+ * What this class does NOT do is manage the tensors a forward pass creates. Those belong
+ * to the call, not to the layer, so a `forward` has to clean up after itself with a
+ * `tf.tidy`. Adding `@module` to the class does that for you.
  */
 export abstract class Module {
   private readonly params: tf.Variable[] = [];

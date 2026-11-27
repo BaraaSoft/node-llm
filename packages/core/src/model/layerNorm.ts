@@ -1,4 +1,5 @@
 import * as tf from "@tensorflow/tfjs-core";
+import { module } from "./common/decorators";
 import { init } from "./common/init";
 import { Module } from "./common/module";
 
@@ -20,6 +21,7 @@ export interface LayerNormConfig {
  * The statistics are taken over the last axis, so each token is normalized on its own and
  * nothing depends on the rest of the batch.
  */
+@module
 export class LayerNorm extends Module {
   private readonly scale: tf.Variable;
   private readonly shift: tf.Variable;
@@ -37,12 +39,10 @@ export class LayerNorm extends Module {
   }
 
   forward(x: tf.Tensor3D): tf.Tensor3D {
-    return tf.tidy(() => {
-      // keepDims leaves the last axis as 1, so mean and variance broadcast back
-      // across every feature of their own row.
-      const { mean, variance } = tf.moments(x, -1, true);
-      const norm = tf.div(tf.sub(x, mean), tf.sqrt(tf.add(variance, this.eps)));
-      return tf.add(tf.mul(norm, this.scale), this.shift) as tf.Tensor3D;
-    });
+    // keepDims leaves the last axis as 1, so mean and variance broadcast back
+    // across every feature of their own row.
+    const { mean, variance } = tf.moments(x, -1, true);
+    const norm = tf.div(tf.sub(x, mean), tf.sqrt(tf.add(variance, this.eps)));
+    return tf.add(tf.mul(norm, this.scale), this.shift) as tf.Tensor3D;
   }
 }

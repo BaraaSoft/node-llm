@@ -1,4 +1,4 @@
-import * as tf from "@tensorflow/tfjs-core";
+import type * as tf from "@tensorflow/tfjs-core";
 import { project } from "../attention/utils";
 import { module, trainable } from "../common/decorators";
 import { init } from "../common/init";
@@ -49,12 +49,8 @@ export class FeedForward extends Module {
   }
 
   forward(x: tf.Tensor3D): tf.Tensor3D {
-    // The intermediates below belong to this call, not to the layer, so nothing else will
-    // ever free them. Without the tidy each pass leaks `hidden` and `activated`.
-    return tf.tidy(() => {
-      const hidden = project(x, this.wIn as tf.Tensor2D, this.bIn as tf.Tensor1D);
-      const activated = this.gelu.forward(hidden);
-      return project(activated, this.wOut as tf.Tensor2D, this.bOut as tf.Tensor1D);
-    });
+    const hidden = project(x, this.wIn as tf.Tensor2D, this.bIn as tf.Tensor1D);
+    const activated = this.gelu.forward(hidden);
+    return project(activated, this.wOut as tf.Tensor2D, this.bOut as tf.Tensor1D);
   }
 }

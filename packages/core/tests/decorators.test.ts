@@ -130,6 +130,61 @@ describe("Module decorators", () => {
     expect(Parent.name).toBe("Parent");
   });
 
+  it("runs forward inside a tidy, so a pass leaks nothing", () => {
+    @module
+    class Untidied extends Module {
+      @trainable() private readonly w: tf.Variable;
+
+      constructor() {
+        super();
+        this.w = init.ones(4);
+      }
+
+      // Deliberately written without a tf.tidy of its own.
+      forward(x: tf.Tensor1D): tf.Tensor1D {
+        const scaled = tf.mul(x, this.w);
+        return tf.add(scaled, 1) as tf.Tensor1D;
+      }
+    }
+
+    const layer = new Untidied();
+    const x = tf.ones<tf.Rank.R1>([4]);
+    layer.forward(x).dispose(); // warm up
+
+    const before = tf.memory();
+    for (let i = 0; i < 5; i++) layer.forward(x).dispose();
+    expect(tf.memory().numTensors).toBe(before.numTensors);
+
+    // The returned tensor still has to survive the tidy.
+    const out = layer.forward(x);
+    expect(Array.from(out.dataSync())).toEqual([2, 2, 2, 2]);
+
+    tf.dispose([x, out]);
+    layer.dispose();
+  });
+
+  it("leaves forward alone without the decorator, so the layer must tidy itself", () => {
+    class Undecorated extends Module {
+      forward(x: tf.Tensor1D): tf.Tensor1D {
+        const doubled = tf.mul(x, 2);
+        return tf.add(doubled, 1) as tf.Tensor1D;
+      }
+    }
+
+    const layer = new Undecorated();
+    const x = tf.ones<tf.Rank.R1>([4]);
+    layer.forward(x).dispose(); // warm up
+
+    const before = tf.memory();
+    for (let i = 0; i < 5; i++) layer.forward(x).dispose();
+
+    // One intermediate per pass, left behind because nothing wrapped the call.
+    expect(tf.memory().numTensors - before.numTensors).toBe(5);
+
+    tf.dispose(x);
+    layer.dispose();
+  });
+
   it("leaves no tensors behind after dispose", () => {
     const before = tf.memory();
 
