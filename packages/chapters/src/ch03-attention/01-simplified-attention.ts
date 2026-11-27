@@ -1,5 +1,5 @@
-import * as tf from "@tensorflow/tfjs-node";
 import { SimplifiedAttention } from "@node-llm/core";
+import * as tf from "@tensorflow/tfjs-node";
 
 /**
  * Chapter 3, Lesson 2: Simplified self-attention (no trainable weights).

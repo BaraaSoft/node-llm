@@ -1,5 +1,5 @@
-import * as tf from "@tensorflow/tfjs-node";
 import { DataLoader, LlmDataset, MultiAttentionStacking } from "@node-llm/core";
+import * as tf from "@tensorflow/tfjs-node";
 import { encode as gptEncode } from "gpt-tokenizer";
 
 /**

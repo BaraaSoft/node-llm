@@ -3,14 +3,14 @@ import * as tf from "@tensorflow/tfjs-node";
 import { encode as gptEncode } from "gpt-tokenizer";
 
 /**
- * Chapter 4, Lesson 3: the GELU feed-forward network.
+ * Chapter 4, Lesson 3: the GELU feedforward network.
  *
  * Two parts. First the activation on its own: the same inputs through ReLU and GELU, so
  * the hard filter and the soft one sit next to each other.
  *
  * Then the network in place, on the same path as the earlier lessons. Real tokens flow
  * through the Dataset and DataLoader, get embedded into [batch, seqLen, embDim], pass
- * through LayerNorm, and land in the feed-forward network, which expands to four times
+ * through LayerNorm, and land in the feedforward network, which expands to four times
  * the embedding size and compresses back.
  *
  * Importing `@tensorflow/tfjs-node` registers the backend that tensor ops need.
@@ -71,7 +71,7 @@ function main(): void {
   // The token embedding table, learned during training.
   const tokenEmbedding = tf.randomNormal([vocabSize, embDim]);
 
-  // The block runs LayerNorm first, then the feed-forward network.
+  // The block runs LayerNorm first, then the feedforward network.
   const norm = new LayerNorm({ embDim });
   const ffn = new FeedForward({ embDim });
 
@@ -82,7 +82,7 @@ function main(): void {
 
     console.log("\nembedded input shape:", x.shape); // [batchSize, contextSize, embDim]
     console.log("hidden width inside the network:", ffn.hiddenDim); // embDim * 4
-    console.log("feed-forward output shape:", out.shape); // back to the input shape
+    console.log("feedforward output shape:", out.shape); // back to the input shape
 
     const tokenIn = firstToken(normalized);
     const tokenOut = firstToken(out);

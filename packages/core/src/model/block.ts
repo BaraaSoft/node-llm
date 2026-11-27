@@ -5,9 +5,9 @@ import { Module } from "./common/decorators";
 
 /**
  * Chapter 4: a single transformer block (LayerNorm -> attention -> residual ->
- * LayerNorm -> feed-forward -> residual).
+ * LayerNorm -> feedforward -> residual).
  *
- * TODO(ch04): implement LayerNorm, GELU feed-forward, and residual connections.
+ * TODO(ch04): implement LayerNorm, GELU feedforward, and residual connections.
  */
 export interface TransformerBlockConfig {
   embDim: number;

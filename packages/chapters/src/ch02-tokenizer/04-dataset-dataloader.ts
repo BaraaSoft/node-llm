@@ -12,7 +12,9 @@ import { encode as gptEncode } from "gpt-tokenizer";
  * Importing `@tensorflow/tfjs-node` registers the backend that tensor creation needs.
  */
 function main(): void {
-  const ids = gptEncode("I walk my dog everyday before the city wakes up and the streets are still calm");
+  const ids = gptEncode(
+    "I walk my dog everyday before the city wakes up and the streets are still calm",
+  );
 
   const dataset = new LlmDataset(ids, 4, 4);
   console.log(`dataset samples: ${dataset.length}`);

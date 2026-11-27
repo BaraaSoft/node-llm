@@ -15,7 +15,7 @@ export interface FeedForwardConfig {
 }
 
 /**
- * Chapter 4, lesson 3: the position-wise feed-forward network.
+ * Chapter 4, lesson 3: the position-wise feedforward network.
  *
  * Expand, activate, compress:
  *   [batch, seqLen, embDim] -> [batch, seqLen, embDim * expansion] -> GELU -> [batch, seqLen, embDim]

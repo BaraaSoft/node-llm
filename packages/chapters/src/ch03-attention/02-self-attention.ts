@@ -1,5 +1,5 @@
-import * as tf from "@tensorflow/tfjs-node";
 import { DataLoader, LlmDataset, SelfAttention } from "@node-llm/core";
+import * as tf from "@tensorflow/tfjs-node";
 import { encode as gptEncode } from "gpt-tokenizer";
 
 /**
@@ -41,7 +41,10 @@ function main(): void {
     console.log("batch ids shape:", batch.inputs.shape); // [batchSize, contextSize]
     console.log("embedded input shape:", x.shape); // [batchSize, contextSize, embDim]
     console.log("context shape:", context.shape); // [batchSize, contextSize, embDim]
-    console.log("first token context vector:", Array.from(context.slice([0, 0, 0], [1, 1, embDim]).dataSync()));
+    console.log(
+      "first token context vector:",
+      Array.from(context.slice([0, 0, 0], [1, 1, embDim]).dataSync()),
+    );
 
     tf.dispose([batch.inputs, batch.targets, x, context]);
     break; // one batch is enough for the demo
