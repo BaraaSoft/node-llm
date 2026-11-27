@@ -1,6 +1,7 @@
 import * as tf from "@tensorflow/tfjs-core";
-import { addCausalMask, project } from "./utils";
+import { Module } from "../module";
 import type { Attention } from "./types";
+import { addCausalMask, project } from "./utils";
 
 export interface SelfAttentionConfig {
   /** Input dimension (embedding size). */
@@ -24,9 +25,7 @@ export interface SelfAttentionConfig {
  *
  * With `causal: true` the scores are masked so position i cannot attend to future tokens.
  */
-export class SelfAttention implements Attention {
-  readonly weights: tf.Variable[] = [];
-
+export class SelfAttention extends Module implements Attention {
   private readonly wQuery: tf.Variable;
   private readonly wKey: tf.Variable;
   private readonly wValue: tf.Variable;
@@ -37,22 +36,22 @@ export class SelfAttention implements Attention {
   private readonly causal: boolean;
 
   constructor(config: SelfAttentionConfig) {
+    super();
     const { dIn, dOut, qkvBias = false, causal = false } = config;
     this.dOut = dOut;
     this.causal = causal;
 
     // Small random init scaled by 1/sqrt(dIn) keeps early activations well-conditioned.
     const scale = dIn ** -0.5;
-    this.wQuery = tf.variable(tf.mul(tf.randomNormal([dIn, dOut]), scale));
-    this.wKey = tf.variable(tf.mul(tf.randomNormal([dIn, dOut]), scale));
-    this.wValue = tf.variable(tf.mul(tf.randomNormal([dIn, dOut]), scale));
-    this.weights.push(this.wQuery, this.wKey, this.wValue);
+    const projection = () => tf.mul(tf.randomNormal([dIn, dOut]), scale);
+    this.wQuery = this.trainable(projection);
+    this.wKey = this.trainable(projection);
+    this.wValue = this.trainable(projection);
 
     if (qkvBias) {
-      this.bQuery = tf.variable(tf.zeros([dOut]));
-      this.bKey = tf.variable(tf.zeros([dOut]));
-      this.bValue = tf.variable(tf.zeros([dOut]));
-      this.weights.push(this.bQuery, this.bKey, this.bValue);
+      this.bQuery = this.trainable(() => tf.zeros([dOut]));
+      this.bKey = this.trainable(() => tf.zeros([dOut]));
+      this.bValue = this.trainable(() => tf.zeros([dOut]));
     }
   }
 
@@ -71,9 +70,5 @@ export class SelfAttention implements Attention {
       const weights = tf.softmax(scores, -1);
       return tf.matMul(weights, v) as tf.Tensor3D; // [batch, seqLen, dOut]
     });
-  }
-
-  dispose(): void {
-    for (const w of this.weights) w.dispose();
   }
 }

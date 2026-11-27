@@ -1,6 +1,7 @@
 import * as tf from "@tensorflow/tfjs-core";
-import { addCausalMask, project } from "../utils";
+import { Module } from "../../module";
 import type { Attention } from "../types";
+import { addCausalMask, project } from "../utils";
 
 export interface MultiHeadAttentionConfig {
   /** Input dimension (embedding size). */
@@ -27,9 +28,7 @@ export interface MultiHeadAttentionConfig {
  * concatenated, and a final output projection (`Wo`) mixes them back together. This is the
  * exact form used inside each transformer block.
  */
-export class MultiHeadAttention implements Attention {
-  readonly weights: tf.Variable[] = [];
-
+export class MultiHeadAttention extends Module implements Attention {
   private readonly wQuery: tf.Variable;
   private readonly wKey: tf.Variable;
   private readonly wValue: tf.Variable;
@@ -46,6 +45,7 @@ export class MultiHeadAttention implements Attention {
   private readonly causal: boolean;
 
   constructor(config: MultiHeadAttentionConfig) {
+    super();
     const {
       dIn,
       dOut,
@@ -68,17 +68,16 @@ export class MultiHeadAttention implements Attention {
     this.causal = causal;
 
     const scale = dIn ** -0.5;
-    this.wQuery = tf.variable(tf.mul(tf.randomNormal([dIn, dOut]), scale));
-    this.wKey = tf.variable(tf.mul(tf.randomNormal([dIn, dOut]), scale));
-    this.wValue = tf.variable(tf.mul(tf.randomNormal([dIn, dOut]), scale));
-    this.wOut = tf.variable(tf.mul(tf.randomNormal([dOut, dOut]), dOut ** -0.5));
-    this.weights.push(this.wQuery, this.wKey, this.wValue, this.wOut);
+    const projection = () => tf.mul(tf.randomNormal([dIn, dOut]), scale);
+    this.wQuery = this.trainable(projection);
+    this.wKey = this.trainable(projection);
+    this.wValue = this.trainable(projection);
+    this.wOut = this.trainable(() => tf.mul(tf.randomNormal([dOut, dOut]), dOut ** -0.5));
 
     if (qkvBias) {
-      this.bQuery = tf.variable(tf.zeros([dOut]));
-      this.bKey = tf.variable(tf.zeros([dOut]));
-      this.bValue = tf.variable(tf.zeros([dOut]));
-      this.weights.push(this.bQuery, this.bKey, this.bValue);
+      this.bQuery = this.trainable(() => tf.zeros([dOut]));
+      this.bKey = this.trainable(() => tf.zeros([dOut]));
+      this.bValue = this.trainable(() => tf.zeros([dOut]));
     }
   }
 
@@ -96,9 +95,15 @@ export class MultiHeadAttention implements Attention {
         return tf.transpose(reshaped, [0, 2, 1, 3]) as tf.Tensor4D;
       };
 
-      const q = splitHeads(project(x, this.wQuery as tf.Tensor2D, this.bQuery as tf.Tensor1D | undefined));
-      const k = splitHeads(project(x, this.wKey as tf.Tensor2D, this.bKey as tf.Tensor1D | undefined));
-      const v = splitHeads(project(x, this.wValue as tf.Tensor2D, this.bValue as tf.Tensor1D | undefined));
+      const q = splitHeads(
+        project(x, this.wQuery as tf.Tensor2D, this.bQuery as tf.Tensor1D | undefined),
+      );
+      const k = splitHeads(
+        project(x, this.wKey as tf.Tensor2D, this.bKey as tf.Tensor1D | undefined),
+      );
+      const v = splitHeads(
+        project(x, this.wValue as tf.Tensor2D, this.bValue as tf.Tensor1D | undefined),
+      );
 
       // Scaled dot-product per head: [batch, numHeads, seqLen, seqLen].
       let scores = tf.div(tf.matMul(q, k, false, true), Math.sqrt(this.headDim));
@@ -109,17 +114,14 @@ export class MultiHeadAttention implements Attention {
 
       // Context per head, then merge heads back: [batch, seqLen, dOut].
       const context = tf.matMul(weights, v) as tf.Tensor4D; // [batch, numHeads, seqLen, headDim]
-      const merged = tf.reshape(
-        tf.transpose(context, [0, 2, 1, 3]),
-        [batch, seqLen, this.dOut],
-      ) as tf.Tensor3D;
+      const merged = tf.reshape(tf.transpose(context, [0, 2, 1, 3]), [
+        batch,
+        seqLen,
+        this.dOut,
+      ]) as tf.Tensor3D;
 
       // Final output projection mixes information across heads.
       return project(merged, this.wOut as tf.Tensor2D);
     });
-  }
-
-  dispose(): void {
-    for (const w of this.weights) w.dispose();
   }
 }

@@ -1,5 +1,6 @@
 import type * as tf from "@tensorflow/tfjs-core";
 import { MultiHeadAttention } from "./attention";
+import { Module } from "./module";
 
 /**
  * Chapter 4: a single transformer block (LayerNorm -> attention -> residual ->
@@ -15,18 +16,21 @@ export interface TransformerBlockConfig {
   qkvBias?: boolean;
 }
 
-export class TransformerBlock {
+export class TransformerBlock extends Module {
   private readonly attention: MultiHeadAttention;
 
   constructor(config: TransformerBlockConfig) {
-    this.attention = new MultiHeadAttention({
-      dIn: config.embDim,
-      dOut: config.embDim,
-      numHeads: config.numHeads,
-      contextLength: config.contextLength,
-      dropout: config.dropout,
-      qkvBias: config.qkvBias,
-    });
+    super();
+    this.attention = this.register(
+      new MultiHeadAttention({
+        dIn: config.embDim,
+        dOut: config.embDim,
+        numHeads: config.numHeads,
+        contextLength: config.contextLength,
+        dropout: config.dropout,
+        qkvBias: config.qkvBias,
+      }),
+    );
   }
 
   forward(_x: tf.Tensor3D): tf.Tensor3D {

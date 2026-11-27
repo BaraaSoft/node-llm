@@ -1,4 +1,5 @@
 import * as tf from "@tensorflow/tfjs-core";
+import { Module } from "../module";
 import type { Attention } from "./types";
 
 /**
@@ -14,10 +15,7 @@ import type { Attention } from "./types";
  * Because there are no query/key/value projections, the output dimension equals the input
  * dimension (`dOut === dIn`).
  */
-export class SimplifiedAttention implements Attention {
-  /** No trainable weights. */
-  readonly weights: tf.Variable[] = [];
-
+export class SimplifiedAttention extends Module implements Attention {
   forward(x: tf.Tensor3D): tf.Tensor3D {
     return tf.tidy(() => {
       // scores[b, i, j] = x_i · x_j, shape [batch, seqLen, seqLen].
@@ -30,9 +28,5 @@ export class SimplifiedAttention implements Attention {
       // Context vectors: weighted sum of the input vectors, shape [batch, seqLen, dIn].
       return tf.matMul(weights, x) as tf.Tensor3D;
     });
-  }
-
-  dispose(): void {
-    // No owned variables to free.
   }
 }

@@ -1,4 +1,5 @@
 import * as tf from "@tensorflow/tfjs-core";
+import { Module } from "./module";
 
 export interface LayerNormConfig {
   /** Number of features per token (the embedding size). */
@@ -18,22 +19,20 @@ export interface LayerNormConfig {
  * The statistics are taken over the last axis, so each token is normalized on its own and
  * nothing depends on the rest of the batch.
  */
-export class LayerNorm {
-  readonly weights: tf.Variable[] = [];
-
+export class LayerNorm extends Module {
   private readonly scale: tf.Variable;
   private readonly shift: tf.Variable;
   private readonly eps: number;
 
   constructor(config: LayerNormConfig) {
+    super();
     const { embDim, eps = 1e-5 } = config;
     this.eps = eps;
 
     // Scale 1 and shift 0 leave the normalized row untouched, so training decides
     // whether a different center or spread works better.
-    this.scale = tf.variable(tf.ones([embDim]));
-    this.shift = tf.variable(tf.zeros([embDim]));
-    this.weights.push(this.scale, this.shift);
+    this.scale = this.trainable(() => tf.ones([embDim]));
+    this.shift = this.trainable(() => tf.zeros([embDim]));
   }
 
   forward(x: tf.Tensor3D): tf.Tensor3D {
@@ -44,9 +43,5 @@ export class LayerNorm {
       const norm = tf.div(tf.sub(x, mean), tf.sqrt(tf.add(variance, this.eps)));
       return tf.add(tf.mul(norm, this.scale), this.shift) as tf.Tensor3D;
     });
-  }
-
-  dispose(): void {
-    for (const w of this.weights) w.dispose();
   }
 }
