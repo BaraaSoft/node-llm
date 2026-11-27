@@ -1,4 +1,5 @@
 import * as tf from "@tensorflow/tfjs-core";
+import type { Initializer } from "./init";
 
 /**
  * The base class every layer in the model extends, the counterpart of PyTorch's
@@ -26,22 +27,30 @@ export abstract class Module {
   }
 
   /**
-   * Create a trainable variable from an initializer and take ownership of it.
+   * Build a trainable variable from an initializer and take ownership of it.
    *
-   * `tf.variable(init)` keeps tracking `init` alongside the variable, and the two share
-   * one buffer, so disposing the variable alone would leave those bytes allocated.
-   * `tf.tidy` frees everything created inside it except variables, which is exactly the
-   * cleanup we want.
+   * `tf.variable(x)` keeps tracking `x` alongside the variable, and the two share one
+   * buffer, so disposing the variable alone would leave those bytes allocated. `tf.tidy`
+   * frees everything created inside it except variables, which is exactly the cleanup we
+   * want, and it only works because the initializer is still unbuilt on the way in.
    */
-  protected trainable(init: () => tf.Tensor): tf.Variable {
-    const variable = tf.tidy(() => tf.variable(init()));
+  protected trainable(initializer: Initializer | (() => tf.Tensor)): tf.Variable {
+    // An Initializer is a tensor-building function wearing the type of what it builds.
+    const buildTensor = initializer as unknown as () => tf.Tensor;
+
+    const variable = tf.tidy(() => tf.variable(buildTensor()));
     this.params.push(variable);
     return variable;
   }
 
-  /** Take ownership of a child layer, so its weights and its disposal come along. */
+  /**
+   * Take ownership of a child layer, so its weights and its disposal come along.
+   *
+   * Registering the same child twice is a no-op, so a class can call this by hand and
+   * still carry the `@module` decorator without listing its children's weights twice.
+   */
   protected register<T extends Module>(child: T): T {
-    this.children.push(child);
+    if (!this.children.includes(child)) this.children.push(child);
     return child;
   }
 

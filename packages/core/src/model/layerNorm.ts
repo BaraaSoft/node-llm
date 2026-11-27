@@ -1,6 +1,6 @@
 import * as tf from "@tensorflow/tfjs-core";
-import { init } from "./init";
-import { Module } from "./module";
+import { init } from "./common/init";
+import { Module } from "./common/module";
 
 export interface LayerNormConfig {
   /** Number of features per token (the embedding size). */

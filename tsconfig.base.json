@@ -5,6 +5,12 @@
     "moduleResolution": "Bundler",
     "lib": ["ES2022"],
     "strict": true,
+    // Vite 8 transforms with Oxc, which does not lower the Stage 3 decorator proposal.
+    // The legacy form is what every tool in this workspace can compile.
+    "experimentalDecorators": true,
+    // Required alongside it: with define semantics a declared field is emitted as an own
+    // property that shadows the prototype accessor a property decorator installs.
+    "useDefineForClassFields": false,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,

@@ -1,6 +1,6 @@
 import type * as tf from "@tensorflow/tfjs-core";
 import { MultiHeadAttention } from "./attention";
-import { Module } from "./module";
+import { Module } from "./common/module";
 
 /**
  * Chapter 4: a single transformer block (LayerNorm -> attention -> residual ->

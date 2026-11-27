@@ -1,6 +1,6 @@
 import * as tf from "@tensorflow/tfjs-core";
-import { init } from "../../init";
-import { Module } from "../../module";
+import { init } from "../../common/init";
+import { Module } from "../../common/module";
 import type { Attention } from "../types";
 import { addCausalMask, project } from "../utils";
 
@@ -68,7 +68,7 @@ export class MultiHeadAttention extends Module implements Attention {
     this.dropout = dropout;
     this.causal = causal;
 
-    // The same recipe for all three, but each one draws its own numbers.
+    // The same initializer for all three, but each one draws its own numbers.
     const projection = init.projection(dIn, dOut);
     this.wQuery = this.trainable(projection);
     this.wKey = this.trainable(projection);

@@ -1,5 +1,5 @@
 import * as tf from "@tensorflow/tfjs-core";
-import { Module } from "../module";
+import { Module } from "../common/module";
 import type { Attention } from "./types";
 
 /**

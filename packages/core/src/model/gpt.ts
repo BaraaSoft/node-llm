@@ -27,7 +27,7 @@ export const GPT_CONFIG_124M: GptConfig = {
 };
 
 export class GptModel {
-  constructor(readonly config: GptConfig) { }
+  constructor(readonly config: GptConfig) {}
 
   /** tokenIds: [batch, seqLen] -> logits [batch, seqLen, vocabSize] */
   forward(_tokenIds: tf.Tensor2D): tf.Tensor3D {
